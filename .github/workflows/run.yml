@@ -2,7 +2,7 @@ name: JS Crypto Breakout 24x7
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,6 @@ jobs:
         run: |
           git config user.name "JS Crypto Bot"
           git config user.email "bot@users.noreply.github.com"
-          git add crypto_simple_state.json
-          git diff --staged --quiet || git commit -m "Update crypto state"
+          git add -f crypto_simple_state.json
+          git diff --staged --quiet || git commit -m "Update crypto state [skip ci]"
           git push
