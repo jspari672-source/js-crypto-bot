@@ -8,8 +8,11 @@ import pandas as pd
 import requests
 import ccxt
 
+TELEGRAM_TOKEN = "8676684186:AAFcyF0HtTs1OJ5B6IJSZKC6s4XjmvJKJP8"
+TELEGRAM_CHAT_ID = "8614440597"
+
 CFG = {
-    "exchanges": ["kucoinfutures", "okx", "binanceusdm"],
+    "bot_name": "JS CRYPTO BOT",
     "tf_sniper": "5m",
     "tf_swing": "15m",
     "tf_mid": "30m",
@@ -22,8 +25,8 @@ CFG = {
     "expiry_h": 24,
     "capital": 1000.0,
     "risk_pct": 1.0,
-    "telegram_token": os.getenv("TELEGRAM_TOKEN", "8676684186:AAFcyF0HtTs1OJ5B6IJSZKC6s4XjmvJKJP8").strip(),
-    "telegram_chat_id": os.getenv("TELEGRAM_CHAT_ID", "8614440597").strip(),
+    "telegram_token": (os.getenv("TELEGRAM_TOKEN") or TELEGRAM_TOKEN).strip(),
+    "telegram_chat_id": (os.getenv("TELEGRAM_CHAT_ID") or TELEGRAM_CHAT_ID).strip(),
     "state_file": "crypto_simple_state.json",
 }
 
@@ -392,7 +395,7 @@ def fmt(s):
     wall_txt = "Resistance Wall" if s["dir"] > 0 else "Support Wall"
     trend_txt = "BULL" if s["dir"] > 0 else "BEAR"
     return (
-        f"{'🟢' if s['dir'] > 0 else '🔴'} {s['title']} | {s['pair']} (CoinDCX / CoinSwitch)\n"
+        f"{'🟢' if s['dir'] > 0 else '🔴'} [{CFG['bot_name']}] {s['title']} | {s['pair']} (CoinDCX / CoinSwitch)\n"
         f"Score: {s['score']}/10 | 15m+30m: ALL {trend_txt} | 5m Entry\n"
         f"Entry: {fp(s['entry'])} | Leverage: 3x-5x Isolated\n"
         f"STOP-LOSS: {fp(s['sl'])} (-{s['sl_pct']:.2f}%)\n"
@@ -405,11 +408,13 @@ def fmt(s):
 def notify(msg):
     print(f"[{now_ist():%d-%b %H:%M}] {msg}\n")
     try:
-        requests.post(
+        r = requests.post(
             f"https://api.telegram.org/bot{CFG['telegram_token']}/sendMessage",
             data={"chat_id": CFG["telegram_chat_id"], "text": msg},
             timeout=10
         )
+        if not r.ok:
+            print("Telegram API failed:", r.text)
     except Exception as e:
         print("Telegram error:", e)
 
@@ -482,16 +487,16 @@ def track(st):
             stg = s["stage"]
             if stg == 0:
                 st["stats"]["sl"] += 1
-                notify(f"🛑 CRYPTO STOP-LOSS HIT | {p} | Price ~{fp(px)} (-{sl_pct:.2f}%) | Position band karein.")
+                notify(f"🛑 [{CFG['bot_name']}] STOP-LOSS HIT | {p} | Price ~{fp(px)} (-{sl_pct:.2f}%) | Position band karein.")
                 record_exit(st, s, "SL", -sl_pct)
             elif stg == 1:
                 st["stats"]["be"] += 1
                 locked = round(0.5 * t1_pct, 2)
-                notify(f"🟡 CRYPTO BREAKEVEN EXIT | {p} | Price ~{fp(px)} (T1 50% profit +{locked}% safe) | Exit karein.")
+                notify(f"🟡 [{CFG['bot_name']}] BREAKEVEN EXIT | {p} | Price ~{fp(px)} (T1 50% profit +{locked}% safe) | Exit karein.")
                 record_exit(st, s, "T1 + BE", locked)
             else:
                 locked = round(0.5 * t1_pct + 0.25 * t2_pct + 0.25 * t1_pct, 2)
-                notify(f"🟢 CRYPTO TRAILING SL HIT (Profit Lock) | {p} | Price ~{fp(px)} (+{locked}%) | Exit karein.")
+                notify(f"🟢 [{CFG['bot_name']}] TRAILING SL HIT (Profit Lock) | {p} | Price ~{fp(px)} (+{locked}%) | Exit karein.")
                 record_exit(st, s, "T2 + Trail SL", locked)
             continue
 
@@ -502,20 +507,20 @@ def track(st):
             if n == 1:
                 s["sl"] = s["entry"]
                 st["stats"]["t1"] += 1
-                notify(f"🎯 CRYPTO TARGET 1 HIT (+{t1_pct:.2f}%) | {p} | Price ~{fp(px)} | 50% book karein, SL entry par layein.")
+                notify(f"🎯 [{CFG['bot_name']}] TARGET 1 HIT (+{t1_pct:.2f}%) | {p} | Price ~{fp(px)} | 50% book karein, SL entry par layein.")
             elif n == 2:
                 s["sl"] = s["t1"]
                 st["stats"]["t2"] += 1
-                notify(f"🎯 CRYPTO TARGET 2 HIT (+{t2_pct:.2f}%) | {p} | Price ~{fp(px)} | 25% aur book karein, SL T1 par layein.")
+                notify(f"🎯 [{CFG['bot_name']}] TARGET 2 HIT (+{t2_pct:.2f}%) | {p} | Price ~{fp(px)} | 25% aur book karein, SL T1 par layein.")
             elif n == 3:
                 st["stats"]["t3"] += 1
                 total_gain = round(0.5 * t1_pct + 0.25 * t2_pct + 0.25 * t3_pct, 2)
-                notify(f"🏆 CRYPTO TARGET 3 HIT (+{t3_pct:.2f}%) | {p} | Price ~{fp(px)} | Reversal wall se pehle poora exit!")
+                notify(f"🏆 [{CFG['bot_name']}] TARGET 3 HIT (+{t3_pct:.2f}%) | {p} | Price ~{fp(px)} | Reversal wall se pehle poora exit!")
                 record_exit(st, s, "ALL T1-T3 HIT", total_gain)
                 break
 
         if s["stage"] < 3 and time.time() - s["born"] > CFG["expiry_h"] * 3600:
-            notify(f"⏰ CRYPTO TIME EXIT | {p} | 24h poore hue, position review karein.")
+            notify(f"⏰ [{CFG['bot_name']}] TIME EXIT | {p} | 24h poore hue, position review karein.")
             record_exit(st, s, "Expired", 0.0)
 
 def scan(st):
@@ -554,7 +559,7 @@ def send_daily_report(st):
     status_emoji = "📈 PROFIT" if net > 0 else ("📉 LOSS" if net < 0 else "🟰 FLAT")
     open_list = ", ".join(o["pair"] for o in st["open"]) if st["open"] else "Koi nahi"
     notify(
-        f"📊 DAILY CRYPTO REPORT CARD ({st['date']} | 10:00 AM - 6:00 PM IST)\n"
+        f"📊 {CFG['bot_name']} — DAILY REPORT CARD ({st['date']} | 10:00 AM - 6:00 PM IST)\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"📡 Total Signals Sent: {x['signals']}/{CFG['max_daily_signals']}\n"
         f"🎯 Target 1 Hits: {x['t1']}\n"
@@ -580,7 +585,7 @@ def main():
     if CFG["start_hour"] <= hr < CFG["end_hour"] and not st["stats"]["started_sent"]:
         st["stats"]["started_sent"] = True
         notify(
-            f"🚀 CoinPulse 360 Sniper Bot Active ({cur:%I:%M %p IST})!\n"
+            f"🚀 {CFG['bot_name']} Active ({cur:%I:%M %p IST})!\n"
             f"🪙 Scanning {len(PAIRS)} A-Z CoinDCX/CoinSwitch Pairs\n"
             f"⏰ Time Window: 10:00 AM - 6:00 PM IST | Max Signals: {CFG['max_daily_signals']}/day"
         )
