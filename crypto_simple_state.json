@@ -1,14 +1,14 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-12",
  "stats": {
-  "signals": 1,
-  "t1": 1,
+  "signals": 0,
+  "t1": 0,
   "t2": 0,
   "t3": 0,
   "sl": 0,
   "be": 0,
   "net_pct": 0.0,
-  "started_sent": true,
+  "started_sent": false,
   "report_sent": false
  },
  "sent": [
